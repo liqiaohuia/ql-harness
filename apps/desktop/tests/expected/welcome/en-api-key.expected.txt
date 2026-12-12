@@ -1,8 +1,8 @@
-DeepSeek Harness
-DeepSeek Harness
+QL Harness
+QL Harness
 Add an API key to get started
-Configure official DeepSeek models to start using Harness
+Add your DeepSeek API key to start using QL Harness
 Enter API key [password]
 Save and continue [disabled]
 Set up later
-Back to sign in
+Back
