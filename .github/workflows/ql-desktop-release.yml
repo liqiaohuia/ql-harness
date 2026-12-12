@@ -105,7 +105,10 @@ jobs:
       - name: Verify public feed
         run: |
           $base = "https://ql-harness-feed.oss-cn-shenzhen.aliyuncs.com/dsh-desk/$env:DOWNLOAD_TEST_RELEASE_ID/feeds/win-x64"
-          $yml = (Invoke-WebRequest -UseBasicParsing "$base/stable.yml").Content
+          # curl returns the body as a string; the feed serves application/yaml,
+          # which Invoke-WebRequest would hand back as byte[] and break the regex.
+          $yml = curl.exe -sf "$base/stable.yml"
+          if ($LASTEXITCODE -ne 0) { throw "failed to fetch $base/stable.yml" }
           $match = [regex]::Match($yml, 'https://[^\s"''"]+\.exe')
           if (-not $match.Success) { throw 'stable.yml contains no .exe url' }
           $exeUrl = $match.Value
