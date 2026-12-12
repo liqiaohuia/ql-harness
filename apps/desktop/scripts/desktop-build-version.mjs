@@ -21,6 +21,11 @@
  * against the base itself: builds extending a prerelease outrank it, while
  * `0.1.6-test.1` ranks below `0.1.6`, which is why the stable form belongs to a
  * test feed that never serves the production release.
+ *
+ * A build version may also open a hyphen after the full product version
+ * (`0.1.6-alpha.2-ql.1`), which identifies a fork release line. The identifier
+ * continues the base's prerelease, so the updater treats the build as newer
+ * than a prerelease base for the same reason a longer prerelease does.
  */
 
 import { parse } from 'semver'
@@ -70,12 +75,13 @@ export function validateDesktopBuildVersion(buildVersion, productVersion) {
     throw new Error(`desktop build version: ${buildVersion} must extend product version ${productVersion}`)
   }
   const required = requiredFields(product)
-  const extendsProduct = build.prerelease.length > required.length
-    && required.every((field, index) => build.prerelease[index] === field)
+  const fields = build.prerelease.map(String).join('.').split(/[.-]/u)
+  const extendsProduct = fields.length > required.length
+    && required.every((field, index) => (typeof field === 'number' ? Number(fields[index]) === field : fields[index] === field))
   if (!extendsProduct) {
     throw new Error(`desktop build version: ${buildVersion} must extend ${productVersion} as ${
-      desktopBuildVersionPrefix(productVersion)}<date>.<sequence> or ${
-      desktopBuildVersionPrefix(productVersion)}<date>.<run>.<attempt>`)
+      desktopBuildVersionPrefix(productVersion)}<date>.<sequence>, ${
+      desktopBuildVersionPrefix(productVersion)}<date>.<run>.<attempt>, or ${productVersion}-<identifier>.<sequence>`)
   }
   return build.version
 }
