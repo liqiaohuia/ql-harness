@@ -21,9 +21,16 @@ describe('desktop build version', () => {
       expect(validateDesktopBuildVersion(buildVersion, PRERELEASE)).toBe(buildVersion)
     })
 
+  it.each(['0.1.6-alpha.2-ql.1', '0.1.6-alpha.2-ql.2'])(
+    'accepts %s, a fork line continuing the prerelease, which outranks its base', (buildVersion) => {
+      expect(resolveDesktopBuildVersion({ [DESKTOP_BUILD_VERSION_ENV]: buildVersion }, PRERELEASE)).toBe(buildVersion)
+      expect(validateDesktopBuildVersion(buildVersion, PRERELEASE)).toBe(buildVersion)
+    })
+
   it('accepts the documented test form on a stable base', () => {
     // 0.1.6-test.x ranks below 0.1.6, which is why this form only ever reaches a test feed.
     expect(validateDesktopBuildVersion('0.1.6-test.20260921.1', STABLE)).toBe('0.1.6-test.20260921.1')
+    expect(validateDesktopBuildVersion('0.1.6-test-ql.1', STABLE)).toBe('0.1.6-test-ql.1')
   })
 
   it.each([PRERELEASE, STABLE])('accepts %s, the product version itself', (productVersion) => {
@@ -48,7 +55,7 @@ describe('desktop build version', () => {
       expect(() => validateDesktopBuildVersion(buildVersion, PRERELEASE)).toThrow(/must extend product version/u)
     })
 
-  it.each(['0.1.6-beta.2.20260921.1', '0.1.6-alpha.3', '0.1.6'])(
+  it.each(['0.1.6-beta.2.20260921.1', '0.1.6-alpha.3', '0.1.6', '0.1.6-alpha.3-ql.1', '0.1.6-beta-2.ql.1'])(
     'rejects %s because it does not extend the product prerelease', (buildVersion) => {
       expect(() => validateDesktopBuildVersion(buildVersion, PRERELEASE)).toThrow(/must extend 0\.1\.6-alpha\.2 as/u)
     })
