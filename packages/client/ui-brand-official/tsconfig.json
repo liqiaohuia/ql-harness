@@ -15,9 +15,6 @@
       "path": "../ui-renderer"
     },
     {
-      "path": "../ui-primitives"
-    },
-    {
       "path": "../ui-sidebar"
     },
     {
@@ -25,9 +22,6 @@
     },
     {
       "path": "../ui-conversation/tsconfig.client.json"
-    },
-    {
-      "path": "../ui-theme/tsconfig.client.json"
     }
   ]
 }
