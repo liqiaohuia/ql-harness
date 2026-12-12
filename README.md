@@ -1,50 +1,54 @@
-# DeepSeek Harness
+# QL Harness
+
+<p align="center"><img src="apps/desktop/resources/icon.png" alt="QL Harness logo" width="120"></p>
 
 English | [中文](README.zh.md)
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+QL Harness is a Windows desktop agent workbench maintained by our studio. It is a branded build of the open-source project [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): **QL Harness is built on DeepSeek Harness (MIT)**, and keeps its everything-is-a-plugin architecture and plugin ecosystem.
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
-
-Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+QL Harness is distributed as an unsigned internal build and updates from a self-hosted feed. It is not an official DeepSeek product and carries no official endorsement.
 
 ## Developer preview
 
-DeepSeek Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+QL Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
 
 Review the [safety notice](SAFETY.md) before running the project.
 
 ## Run
 
-### Run from `npm`
-
-Install `Node.js`, then run:
-
-```sh
-npx @deepseek-ai/dsh web
-```
-
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
-
 ### Run from source
 
-To run from a repository checkout:
+Prerequisites: `Node.js` (^24.22.3 or later) and `pnpm`. From a checkout of this repository:
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
 pnpm install
 pnpm run build
 pnpm dsh web
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding and starts the Web UI at `http://127.0.0.1:3080` by default. See [Web UI guide](docs/user/guide/index.md).
 
-## Community and support
+## Desktop build and install
 
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">DeepSeek Harness Discord community</a>.
+Build the unsigned Windows x64 installer from a repository checkout:
+
+```sh
+pnpm --filter @deepseek-ai/dsh-desktop package:win:x64:unsigned
+```
+
+Packaging reads the following environment variables (no values are stored in this repository):
+
+- `DSH_DESKTOP_APP_ID` — application identity, fixed to `com.ql.harness`.
+- `DSH_DESKTOP_BUILD_VERSION` — published version: the upstream baseline plus a `-ql.n` suffix (for example `0.3.0-alpha.1-ql.1`).
+- `DSH_DESKTOP_AUTO_UPDATE_ENV` — `test` for the internal feed.
+- `DOWNLOAD_TEST_ORIGIN` — the self-hosted feed origin (public read).
+- `DOWNLOAD_TEST_RELEASE_ID` — the 32-character release identifier for the feed layout.
+
+The installer places the app under `%LOCALAPPDATA%\Programs\QL Harness` and registers the `qlh` URL protocol under the current user. QL Harness coexists with an official DeepSeek Harness installation: the install directory, single-instance lock, URL protocol, and registry owner keys differ, while the shared `~/.dsh` data home is used by both.
+
+## Auto-update
+
+Desktop builds check the self-hosted feed at `dsh-desk/<release id>/feeds/win-x64/` for a `stable.yml` manifest and versioned payloads. Publish a new build by uploading the installer, its blockmap, and `stable.yml` to the feed bucket. No mandatory-update policy is shipped with internal builds.
 
 ## Contributing
 
@@ -54,11 +58,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
 
-`pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
-
 For agents, follow [AGENTS.md](AGENTS.md).
 
 ## Citation
+
+QL Harness derives from the following project:
 
 ```bibtex
 @misc{deepseek-harness2026,
@@ -74,4 +78,4 @@ For agents, follow [AGENTS.md](AGENTS.md).
 
 [MIT](LICENSE)
 
-Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The upstream DeepSeek Harness project is licensed under MIT; this fork retains its license file. Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
