@@ -14,18 +14,34 @@
  * Objects: `dsh-desk/<release id>/feeds/win-x64/` holding the NSIS installer,
  * its blockmap, and `stable.yml`. Payloads upload first and the channel
  * metadata last, so a reader never observes a manifest without its payload.
+ *
+ * With `DSH_DESKTOP_UNSIGNED=1` the artifacts come from the target's unsigned
+ * directory, where the installer and blockmap carry the `-unsigned` filename
+ * suffix and packaging skipped the completion record; before validation this
+ * script renames both to the canonical feed names, rewrites the channel
+ * metadata basenames, and records the build identity.
  */
 
 import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import OSS from 'ali-oss'
 import { dump, load } from 'js-yaml'
-import { resolveDesktopAutoUpdateConfig } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+import {
+  desktopBuildRecordFilename,
+  resolveDesktopAutoUpdateConfig,
+} from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+import { desktopUpdatePayloadFilename } from '@deepseek-ai/dsh-desktop-publisher/desktop-publish-targets.ts'
+import { readDesktopBuildCommit } from './desktop-build-commit.mjs'
+import { desktopArtifactOutput, desktopTargetBuildPaths } from './desktop-build-paths.mjs'
 import { validateDesktopUploadFiles } from './desktop-upload-plan.ts'
 
 const TARGET = 'win-x64'
 const DEFAULT_BUCKET = 'ql-harness-feed'
 const DEFAULT_REGION = 'oss-cn-shenzhen'
+const APP_ROOT = resolve(import.meta.dirname, '..')
+const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
 
 /** Masked release settings for the OSS feed; the access key pair never appears. */
 interface OssSettings {
@@ -100,12 +116,89 @@ async function putFeedObject(client: OSS, object: FeedObject): Promise<void> {
   const source: string | Buffer = object.file ?? object.body!
   await client.put(object.key, source, { mime: object.contentType })
   const probe = await client.head(object.key)
-  const stored = Number(probe.headers['content-length'] ?? -1)
+  const stored = Number(probe.res.headers['content-length'] ?? -1)
   if (stored !== object.size) {
     throw new Error(`upload-oss: stored ${object.key} is ${stored} bytes, expected ${object.size}`)
   }
   console.log(`upload-oss: UPLOAD_OK ${object.key} size=${object.size}`)
   console.log(`upload-oss: VERIFY_OK ${object.key} size=${stored}`)
+}
+
+/**
+ * Swap one basename for another in a metadata file reference.
+ * @param entry Basename or a URL that ends with the basename.
+ * @param sourceName Basename to replace.
+ * @param targetName Replacement basename.
+ * @returns The reference pointing at the replacement basename.
+ */
+function retargetBasename(entry: string, sourceName: string, targetName: string): string {
+  const marker = `/${sourceName}`
+  if (entry.endsWith(marker)) return `${entry.slice(0, -marker.length)}${targetName}`
+  return entry === sourceName ? targetName : entry
+}
+
+/**
+ * Make an unsigned artifact set present the identity the upload plan validates.
+ * Packaging names the installer and blockmap with the `-unsigned` suffix and
+ * skips the completion record outside signed builds, so this renames both
+ * artifacts to the canonical feed names, rewrites the channel metadata
+ * basenames, and records the build identity when no record exists yet.
+ * @param artifactsRoot Unsigned artifact directory produced by the packaging step.
+ * @param update Resolved updater configuration naming the environment, channel, and destination.
+ */
+function ensureUnsignedFeedIdentity(
+  artifactsRoot: string,
+  update: ReturnType<typeof resolveDesktopAutoUpdateConfig>,
+): void {
+  const metadataPath = join(artifactsRoot, `${update.channel}.yml`)
+  const metadata = load(readFileSync(metadataPath, 'utf8'))
+  if (typeof metadata !== 'object' || metadata === null) {
+    throw new Error('upload-oss: channel metadata is not an object')
+  }
+  const version = (metadata as Record<string, unknown>).version
+  if (typeof version !== 'string' || version === '') {
+    throw new Error('upload-oss: channel metadata has no version')
+  }
+  const canonical = desktopUpdatePayloadFilename(version, TARGET)
+  const suffixed = canonical.slice(0, -'.exe'.length) + '-unsigned.exe'
+  for (const [sourceName, targetName] of [
+    [`${suffixed}.blockmap`, `${canonical}.blockmap`],
+    [suffixed, canonical],
+  ] as const) {
+    const source = join(artifactsRoot, sourceName)
+    const target = join(artifactsRoot, targetName)
+    if (!existsSync(source)) {
+      // A run that renamed before finishing its uploads must start again from the renamed set.
+      if (existsSync(target)) continue
+      throw new Error(`upload-oss: missing unsigned artifact ${source}`)
+    }
+    renameSync(source, target)
+  }
+  const files = (metadata as { files: Array<Record<string, unknown>> }).files
+  if (!Array.isArray(files)) throw new Error('upload-oss: channel metadata has no files list')
+  for (const file of files) {
+    for (const field of ['url', 'path'] as const) {
+      const entry = file[field]
+      if (typeof entry === 'string') {
+        file[field] = retargetBasename(retargetBasename(entry, suffixed, canonical), `${suffixed}.blockmap`, `${canonical}.blockmap`)
+      }
+    }
+  }
+  writeFileSync(metadataPath, dump(metadata))
+  const recordPath = join(artifactsRoot, desktopBuildRecordFilename(TARGET))
+  if (!existsSync(recordPath)) {
+    const { commit, dirty } = readDesktopBuildCommit(REPOSITORY_ROOT)
+    writeFileSync(recordPath, `${JSON.stringify({
+      schemaVersion: 1,
+      target: TARGET,
+      version,
+      environment: update.environment,
+      channel: update.channel,
+      publicUrl: update.publicUrl,
+      commit,
+      dirty,
+    }, null, 2)}\n`)
+  }
 }
 
 /**
@@ -124,7 +217,11 @@ async function main(env: NodeJS.ProcessEnv): Promise<void> {
   }
   console.log(`upload-oss: CONFIG_LOADED=true BUCKET=${settings.bucket} REGION=${settings.region} KEY_PRESENT=true`)
 
-  const plan = await validateDesktopUploadFiles(TARGET, { environment: env })
+  const unsigned = env.DSH_DESKTOP_UNSIGNED === '1'
+  const artifactsRoot = desktopArtifactOutput(desktopTargetBuildPaths(TARGET, env), { unsigned, skipNotarization: false }).directory
+  if (unsigned) ensureUnsignedFeedIdentity(artifactsRoot, update)
+  console.log(`upload-oss: ARTIFACTS_ROOT=${artifactsRoot} UNSIGNED=${unsigned}`)
+  const plan = await validateDesktopUploadFiles(TARGET, { environment: env, artifactsRoot })
   const feedPrefix = update.keyPrefix
   const client = new OSS({
     region: settings.region,
