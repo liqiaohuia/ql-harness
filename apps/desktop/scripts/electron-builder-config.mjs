@@ -170,8 +170,13 @@ export function createElectronBuilderConfig(
       'renderer/**/*',
       'package.json',
       // The repository-root license files ship at the application root so an installed copy stays attributable.
-      { from: fileURLToPath(new URL('../../../LICENSE', import.meta.url)), to: 'LICENSE' },
-      { from: fileURLToPath(new URL('../../../THIRD_PARTY_NOTICES.md', import.meta.url)), to: 'THIRD_PARTY_NOTICES.md' },
+      // electron-builder 26 computes main file sets by walking `from` as a directory, so a single-file
+      // `from` silently yields an empty set; map the repository root in with an explicit file filter.
+      {
+        from: fileURLToPath(new URL('../../../', import.meta.url)),
+        to: '.',
+        filter: ['LICENSE', 'THIRD_PARTY_NOTICES.md'],
+      },
       '!node_modules/**/*.{js,cjs,mjs,ts,cts,mts,css}.map',
       '!node_modules/**/*.tsbuildinfo',
       { from: buildPaths.dsh, to: 'dsh', filter: ['**/*'] },
