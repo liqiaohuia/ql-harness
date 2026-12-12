@@ -113,7 +113,9 @@ jobs:
           if (-not $match.Success) { throw 'stable.yml contains no .exe url' }
           $exeUrl = $match.Value
           foreach ($url in @($exeUrl, "$exeUrl.blockmap", "$base/stable.yml")) {
-            $status = curl.exe -s -o $null -w '%{http_code}' -I $url
+            # -o NUL: PowerShell passes $null to native commands as an empty
+            # filename, which breaks curl's output redirection on Windows.
+            $status = curl.exe -s -o NUL -w '%{http_code}' -I $url
             Write-Host "FEED_CHECK $status $url"
             if ($status -ne '200') { throw "feed object not reachable: $url" }
           }
