@@ -72,6 +72,20 @@ jobs:
           "DOWNLOAD_TEST_RELEASE_ID=$id" >> $env:GITHUB_ENV
           Write-Host "DOWNLOAD_TEST_RELEASE_ID=$id"
 
+      - name: Materialize desktop package environment
+        run: |
+          # Packaging reads release settings only from apps/desktop/.env.windows (no ambient fallback),
+          # so hosted runners materialize the same file the local machine uses.
+          $path = Join-Path $env:GITHUB_WORKSPACE 'apps/desktop/.env.windows'
+          Set-Content -Path $path -Encoding ascii -Value @(
+            "DSH_DESKTOP_APP_ID=$env:DSH_DESKTOP_APP_ID",
+            "DSH_DESKTOP_AUTO_UPDATE_ENV=$env:DSH_DESKTOP_AUTO_UPDATE_ENV",
+            "DOWNLOAD_TEST_ORIGIN=$env:DOWNLOAD_TEST_ORIGIN",
+            "DOWNLOAD_TEST_RELEASE_ID=$env:DOWNLOAD_TEST_RELEASE_ID",
+            "DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=$env:DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL"
+          )
+          Write-Host "WROTE_ENV_FILE=$path keys=5"
+
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
