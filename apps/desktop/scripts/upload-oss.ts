@@ -15,6 +15,11 @@
  * its blockmap, and `stable.yml`. Payloads upload first and the channel
  * metadata last, so a reader never observes a manifest without its payload.
  *
+ * Transport: the client carries an extended per-request timeout and retries
+ * failed parts and puts on network errors; objects of at least one part size
+ * upload as an OSS multipart upload, because a single-PUT response arrives
+ * only after the whole body has landed.
+ *
  * With `DSH_DESKTOP_UNSIGNED=1` the artifacts come from the target's unsigned
  * directory, where the installer and blockmap carry the `-unsigned` filename
  * suffix and packaging skipped the completion record; before validation this
@@ -42,6 +47,16 @@ const DEFAULT_BUCKET = 'ql-harness-feed'
 const DEFAULT_REGION = 'oss-cn-shenzhen'
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
+/**
+ * Per-request OSS timeout in milliseconds. A single-PUT response arrives only
+ * after the whole body lands, so the library default of 60 s cannot carry a
+ * cross-border installer.
+ */
+const OSS_TIMEOUT_MS = 600_000
+/** Retries for failed parts and whole-object puts on network errors; HTTP error responses are never retried. */
+const OSS_RETRY_MAX = 3
+/** Objects of at least this many bytes upload as an OSS multipart upload in parts of this size; smaller objects use a single PUT. */
+const MULTIPART_PART_SIZE = 8 * 1024 * 1024
 
 /** Masked release settings for the OSS feed; the access key pair never appears. */
 interface OssSettings {
@@ -113,8 +128,15 @@ interface FeedObject {
  * @param object Feed key, media type, local source, and verified byte count.
  */
 async function putFeedObject(client: OSS, object: FeedObject): Promise<void> {
-  const source: string | Buffer = object.file ?? object.body!
-  await client.put(object.key, source, { mime: object.contentType })
+  if (object.file !== undefined && object.size >= MULTIPART_PART_SIZE) {
+    await client.multipartUpload(object.key, object.file, {
+      partSize: MULTIPART_PART_SIZE,
+      mime: object.contentType,
+    })
+  } else {
+    const source: string | Buffer = object.file ?? object.body!
+    await client.put(object.key, source, { mime: object.contentType })
+  }
   const probe = await client.head(object.key)
   const stored = Number(probe.res.headers['content-length'] ?? -1)
   if (stored !== object.size) {
@@ -228,6 +250,8 @@ async function main(env: NodeJS.ProcessEnv): Promise<void> {
     bucket: settings.bucket,
     accessKeyId: settings.accessKeyId,
     accessKeySecret: settings.accessKeySecret,
+    timeout: OSS_TIMEOUT_MS,
+    retryMax: OSS_RETRY_MAX,
   })
 
   const channel = plan.artifacts.find(artifact => artifact.channelMetadata)
