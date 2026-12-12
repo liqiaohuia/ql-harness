@@ -1,23 +1,36 @@
-# 贡献
+# 参与贡献
 
 [English](CONTRIBUTING.md) | 中文
 
-感谢你愿意为 DeepSeek Harness 作出贡献！
+QL Harness 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（MIT）的内部 fork，由工作室维护。开发在内部进行：不接受外部 pull request，上游变更以固定上游提交为基线、以基线升级的形式合入。
 
-我们深信开源社区的力量，这份信念从项目最初就塑造着 DeepSeek Harness。
+## 本仓库工作方式
 
-DeepSeek Harness 仍处于早期阶段，并在积极开发中。很抱歉，我们目前无法接受外部 PR（Pull Request）。不过，贡献代码远非帮助本仓库建设的唯一途径。你还可以通过许多其他方式参与进来：
+- 修改代码前，先阅读 [AGENTS.md](AGENTS.md)、[docs/architecture.zh.md](docs/architecture.zh.md) 和[开发指南](docs/development.zh.md)。
+- 保持品牌边界完整：桌面产品名为 "QL Harness"（应用标识 `com.ql.harness`、协议 `qlh`），而 npm scope `@deepseek-ai/*`、`dsh` CLI 与 `~/.dsh` 数据目录保持不变，以保证 fork 能与上游合并。
+- 保留 [README.md](README.zh.md) 中的归属声明：QL Harness 基于 DeepSeek Harness（MIT）构建。
 
-- 在 GitHub Discussions 中发现并报告问题或 bug：
-  - 为你希望引起团队关注的讨论投票。我们的团队规模很小，可能无法回复每个帖子，但我们会持续关注，并在分配资源时将这些讨论纳入考虑。
-- 为生态系统作出贡献：
-  - 创建令你感兴趣的插件，并分享给其他人：
-    - 为你的 GitHub 项目添加 `dsh-plugin` 话题，让其他人更容易找到你的插件。
-  - 撰写有关 DeepSeek Harness 的博客文章和操作指南。
-  - 回答问题并帮助其他社区成员。
+## 检查项
 
-DeepSeek Harness 的设计支持深度定制。我们并不认为官方仓库中的包天然就比社区开发的包更重要。你可以将本仓库看作一种理念、一份官方示例以及一处灵感来源，而不是我们要求社区遵循的方向。
+提交前运行以下命令；它们与上游门禁一致：
 
-我们已经看到社区中涌现出令人期待的项目，也希望生态系统继续沿着自己的方向发展。
+```sh
+pnpm run build        # build:artifacts + build:check
+pnpm run typecheck
+pnpm run lint
+pnpm run test
+pnpm run verify-client-ui-i18n
+```
 
-探索未至之境。
+文档变更还需要运行配对与折行检查：
+
+```sh
+pnpm run verify-translation-pairing --write <file.md>
+pnpm run verify-md-wrap <file.md>
+```
+
+双语文档按对编辑（`*.md` / `*.zh.md`）；`.i18n.yaml` 配对记录通过 `verify-translation-pairing --write` 重新记录。
+
+## 发布流程
+
+内部桌面端版本从本仓库构建：将 `DSH_DESKTOP_BUILD_VERSION` 设为上游版本加 `-ql.n` 后缀，未签名打包，发布到自建 feed（`dsh-desk/<release id>/feeds/win-x64/`）。参见[README](README.zh.md)。

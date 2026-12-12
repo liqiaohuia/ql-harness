@@ -1,6 +1,5 @@
-DeepSeek Harness
-DeepSeek Harness
-Welcome to DeepSeek Harness
+QL Harness
+QL Harness
+Welcome to QL Harness
 Build potential. Explore intelligence.
-Sign in
 Add API Key

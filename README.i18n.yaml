@@ -2,33 +2,33 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
-/deepseek-harness:
-  en: f68c4f080ce55ff2
-  zh: 88a76d7f7f0b260e
-/deepseek-harness/developer-preview:
-  en: 4ef4d8a71ac143f0
-  zh: 1bfc3149ba8e5543
-/deepseek-harness/run:
+/ql-harness:
+  en: febdb78e97a7a0e7
+  zh: 67c8799527256dfb
+/ql-harness/developer-preview:
+  en: ba23d866db05cba9
+  zh: eda76630384d35a3
+/ql-harness/run:
   en: 4e0248e4c6474fc6
   zh: eb2fb8d78c7d6bc0
-/deepseek-harness/run/run-from-npm:
-  en: e22005cd42e6cbad
-  zh: 0f536f4208df1d60
-/deepseek-harness/run/run-from-source:
-  en: 819e3f7c144d0d64
-  zh: de815f040975dba7
-/deepseek-harness/community-and-support:
-  en: 20acf6451fdc869b
-  zh: d06246dd019ecef7
-/deepseek-harness/contributing:
+/ql-harness/run/run-from-source:
+  en: 05a660e4b77d208d
+  zh: 96ee3e12ffc3b787
+/ql-harness/desktop-build-and-install:
+  en: 36daff98e0b7f94f
+  zh: bebc4bd73522426a
+/ql-harness/auto-update:
+  en: 896eb5a983a0e80f
+  zh: 6a679f332ec8545d
+/ql-harness/contributing:
   en: cabc2d3e9f8898bd
-  zh: 83b6d238bae29ce3
-/deepseek-harness/development:
-  en: 803ca2b11b497bed
-  zh: 8b4071eb0e7783ef
-/deepseek-harness/citation:
-  en: 6704e9e5a8d49a91
-  zh: 85c9cdd8d56f8e9d
-/deepseek-harness/license:
-  en: 926995344fc1c72b
-  zh: c92fab5abf85932f
+  zh: 8b4189d59aca27bd
+/ql-harness/development:
+  en: adf6241055331ff3
+  zh: 82921d0f5dba80ba
+/ql-harness/citation:
+  en: 7f53a4f40f29dc8f
+  zh: f98f5d59382df8d9
+/ql-harness/license:
+  en: cd9da9ffd9ec612c
+  zh: 538b0bab5ea71318
