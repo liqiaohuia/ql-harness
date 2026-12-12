@@ -1,0 +1,20 @@
+/* Layout-neutral: the wrapped scroll body stays a direct flex item of the Conversation body. */
+.layer {
+  display: contents;
+}
+
+/* The static resting mark takes the former frame layer's place: the host isolates
+   stacking at the Conversation root, so -1 lands above its background and below
+   its content. */
+.logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  width: 160px;
+  height: 160px;
+  display: block;
+  pointer-events: none;
+  opacity: 0.18;
+}
