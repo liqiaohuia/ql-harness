@@ -192,6 +192,25 @@ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
 }
 
 /**
+ * Resolve the updater feed for an unsigned build when the test deployment is fully configured.
+ * Production deployments resolve only through the signed-release path, so an unsigned artifact never points at the fixed production feed.
+ * @param {NodeJS.ProcessEnv} env - Packaging environment.
+ * @param {NodeJS.Platform} platform - Target Node.js platform.
+ * @param {string} arch - Target Node.js architecture.
+ * @returns {ReturnType<typeof resolveDesktopAutoUpdateConfig> | undefined} Resolved test feed, or undefined outside a fully configured test deployment.
+ * @throws {Error} When the test deployment settings are present but invalid.
+ */
+export function resolveOptionalDesktopAutoUpdateConfig(env, platform, arch) {
+  if (resolveDesktopAutoUpdateEnvironment(env) !== 'test') return undefined
+  const origin = env.DOWNLOAD_TEST_ORIGIN
+  const releaseId = env.DOWNLOAD_TEST_RELEASE_ID
+  if ((origin === undefined || origin.trim() === '') || (releaseId === undefined || releaseId.trim() === '')) {
+    return undefined
+  }
+  return resolveDesktopAutoUpdateConfig(env, platform, arch)
+}
+
+/**
  * Resolve the public updater URL and private COS destination for one upload target.
  * @param {NodeJS.ProcessEnv} env - Upload environment.
  * @param {NodeJS.Platform} platform - Target Node.js platform.

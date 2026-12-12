@@ -1,4 +1,4 @@
-﻿param([string]$Worker, [string]$Root, [Parameter(Mandatory)][string]$Electron)
+param([string]$Worker, [string]$Root, [Parameter(Mandatory)][string]$Electron)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 . $Worker
@@ -112,7 +112,7 @@ try {
     $scheme = 'dsh-command-test-' + $identity
     $protocolKey = 'Software\Classes\' + $scheme
     $launcher = Join-Path $PSScriptRoot 'register-test-protocol.cjs'
-    $exe = Join-Path $app 'DeepSeek Harness.exe'
+    $exe = Join-Path $app 'QL Harness.exe'
     $registration = Start-Process $Electron -ArgumentList @(('"' + $launcher + '"'), ('"--user-data-dir=' + $Root + '\profile"'), $scheme, ('"' + $exe + '"')) -PassThru -WindowStyle Hidden
     try {
         if (-not $registration.WaitForExit(20000)) { $registration.Kill(); $registration.WaitForExit(); throw 'Electron protocol registration timed out' }

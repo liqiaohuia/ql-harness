@@ -1,11 +1,12 @@
 {
   "name": "@deepseek-ai/dsh-desktop",
+  "productName": "QL Harness",
   "description": "Electron desktop shell for a bundled dsh runtime and external plugins",
   "version": "0.3.0-rc.2",
   "private": true,
   "license": "MIT",
   "author": {
-    "name": "Hangzhou DeepSeek Artificial Intelligence Co., Ltd."
+    "name": "QL Harness"
   },
   "type": "module",
   "main": "lib/main.js",
@@ -48,6 +49,7 @@
     "upload:latest:mac:arm64": "tsx scripts/upload-target.ts mac-arm64 --latest",
     "upload:latest:mac:x64": "tsx scripts/upload-target.ts mac-x64 --latest",
     "upload:latest:win:x64": "tsx scripts/upload-target.ts win-x64 --latest",
+    "upload:oss:win:x64": "tsx scripts/upload-oss.ts",
     "purge:latest": "tsx scripts/upload-target.ts --latest --purge-only"
   },
   "dependencies": {
@@ -72,6 +74,7 @@
     "@deepseek-ai/node-addon-system": "workspace:~",
     "@electron/get": "^5.1.0",
     "@electron/notarize": "2.5.0",
+    "ali-oss": "^6.23.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.20.1",
     "@types/semver": "^7.8.0",
