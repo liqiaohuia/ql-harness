@@ -7,6 +7,7 @@ import {
   resolveDesktopAutoUpdateEnvironment,
   resolveDesktopAutoUpdateTarget,
   resolveDesktopUploadConfig,
+  resolveOptionalDesktopAutoUpdateConfig,
 } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
 
 const RELEASE_ID = '0123456789abcdef0123456789abcdef'
@@ -34,6 +35,22 @@ describe('desktop auto-update environment', () => {
       keyPrefix: `dsh-desk/${RELEASE_ID}/feeds/${target}`,
       binaryKeyPrefix: `dsh-desk/${RELEASE_ID}/bin/${target}/stable`,
     })
+  })
+
+  it('omits the optional feed outside a fully configured test deployment', () => {
+    expect(resolveOptionalDesktopAutoUpdateConfig({}, 'win32', 'x64')).toBeUndefined()
+    expect(resolveOptionalDesktopAutoUpdateConfig({ DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com' }, 'win32', 'x64')).toBeUndefined()
+    expect(resolveOptionalDesktopAutoUpdateConfig({ DOWNLOAD_TEST_RELEASE_ID: RELEASE_ID }, 'win32', 'x64')).toBeUndefined()
+    expect(resolveOptionalDesktopAutoUpdateConfig({ DOWNLOAD_TEST_ORIGIN: '   ' }, 'win32', 'x64')).toBeUndefined()
+    expect(resolveOptionalDesktopAutoUpdateConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production' }, 'win32', 'x64')).toBeUndefined()
+    expect(resolveOptionalDesktopAutoUpdateConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+      DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com', DOWNLOAD_TEST_RELEASE_ID: RELEASE_ID }, 'win32', 'x64')).toBeUndefined()
+    expect(resolveOptionalDesktopAutoUpdateConfig({ DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com',
+      DOWNLOAD_TEST_RELEASE_ID: RELEASE_ID }, 'win32', 'x64')).toMatchObject({
+      publicUrl: `https://updates.example.com/dsh-desk/${RELEASE_ID}/feeds/win-x64/`,
+    })
+    expect(() => resolveOptionalDesktopAutoUpdateConfig({ DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com',
+      DOWNLOAD_TEST_RELEASE_ID: 'invalid' }, 'win32', 'x64')).toThrow(/DOWNLOAD_TEST_RELEASE_ID/u)
   })
 
   it('defaults packages and uploads to the test deployment and stable channel', () => {
