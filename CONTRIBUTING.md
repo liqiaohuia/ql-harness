@@ -2,22 +2,35 @@
 
 English | [中文](CONTRIBUTING.zh.md)
 
-Thank you for your interest in contributing to DeepSeek Harness!
+QL Harness is an internal fork of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (MIT), maintained by the studio. Development happens internally: external pull requests are not accepted, and upstream changes are pulled in as baseline upgrades against the pinned upstream commit.
 
-We deeply believe in the power of open source communities, and that belief has shaped this project from the very beginning.
+## Working in this repository
 
-DeepSeek Harness is still at an early stage and under active development. We are sorry that we cannot accept external pull requests at the moment. However, contributing code to this repository is far from the only way to help. There are many other ways to get involved:
+- Read [AGENTS.md](AGENTS.md), [docs/architecture.md](docs/architecture.md), and the [development guide](docs/development.md) before changing code.
+- Keep the brand boundaries intact: the desktop product is "QL Harness" (application id `com.ql.harness`, protocol `qlh`), while the npm scope `@deepseek-ai/*`, the `dsh` CLI, and the `~/.dsh` data home stay unchanged so the fork remains mergeable with upstream.
+- Keep the attribution line in [README.md](README.md): QL Harness is built on DeepSeek Harness (MIT).
 
-- Identify and report issues or bugs in GitHub Discussions:
-  - Upvote discussions that you would like to bring to the team's attention. We are a very small team and may not be able to reply to every post, but we monitor them and consider them when allocating resources.
-- Contribute to the ecosystem:
-  - Create a plugin that excites you and share it with others:
-    - Associate your GitHub project with the `dsh-plugin` topic to help others discover your plugin.
-  - Write blog posts and how-to guides about DeepSeek Harness.
-  - Answer questions and help other members of the community.
+## Checks
 
-DeepSeek Harness is designed to be deeply customizable. We do not believe that packages in the official repository are inherently more important than packages created by the community. You may consider this repository an idea, an official showcase, and a source of inspiration, but not a mandate from us.
+Run the following before committing; they mirror the upstream gates:
 
-We have already seen exciting projects emerge from the community, and we hope to see the ecosystem continue to grow in its own directions.
+```sh
+pnpm run build        # build:artifacts + build:check
+pnpm run typecheck
+pnpm run lint
+pnpm run test
+pnpm run verify-client-ui-i18n
+```
 
-Into the unknown.
+Documentation changes also need the pairing and wrap checks:
+
+```sh
+pnpm run verify-translation-pairing --write <file.md>
+pnpm run verify-md-wrap <file.md>
+```
+
+Bilingual docs are edited as pairs (`*.md` / `*.zh.md`); the `.i18n.yaml` pairing records are re-recorded with `verify-translation-pairing --write`.
+
+## Release flow
+
+Internal desktop releases are built from this repository with `DSH_DESKTOP_BUILD_VERSION` set to the upstream version plus a `-ql.n` suffix, packaged unsigned, and published to the self-hosted feed (`dsh-desk/<release id>/feeds/win-x64/`). See the [README](README.md).
