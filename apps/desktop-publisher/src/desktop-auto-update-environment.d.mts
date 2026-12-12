@@ -94,6 +94,21 @@ export function resolveDesktopAutoUpdateConfig(
 ): DesktopAutoUpdateConfig
 
 /**
+ * Resolve the updater feed for an unsigned build when the test deployment is fully configured.
+ * Production deployments resolve only through the signed-release path, so an unsigned artifact never points at the fixed production feed.
+ * @param env - Packaging environment.
+ * @param platform - Target Node.js platform.
+ * @param arch - Target Node.js architecture.
+ * @returns Resolved test feed, or undefined outside a fully configured test deployment.
+ * @throws When the test deployment settings are present but invalid.
+ */
+export function resolveOptionalDesktopAutoUpdateConfig(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+  arch: string,
+): DesktopAutoUpdateConfig | undefined
+
+/**
  * Resolve the public updater URL and private COS destination for one upload target.
  * @param env - Upload environment.
  * @param platform - Target Node.js platform.

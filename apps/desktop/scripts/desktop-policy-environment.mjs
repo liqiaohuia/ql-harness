@@ -42,3 +42,16 @@ export function resolveDesktopPolicyEnvironment(environment) {
     ...(deployment === 'test' ? { allowedAuthOrigins: authOrigins.map(value => origin(value, 'allowedAuthOrigins')) } : {}),
     authentication: deployment === 'test' ? 'feishu-test' : 'anonymous' }
 }
+
+/**
+ * Resolve policy metadata when the deployment-selected origin is set.
+ * @param {NodeJS.ProcessEnv} environment File-owned release settings.
+ * @returns {{ origin: string, allowedPageOrigins: string[], authentication: 'anonymous' | 'feishu-test', [key: string]: unknown } | undefined} Selected policy, or undefined when the selected origin is unset or blank.
+ */
+export function resolveOptionalDesktopPolicyEnvironment(environment) {
+  const deployment = resolveDesktopAutoUpdateEnvironment(environment)
+  const name = deployment === 'test' ? 'DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN' : 'DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN'
+  const value = environment[name]
+  if (value === undefined || value.trim() === '') return undefined
+  return resolveDesktopPolicyEnvironment(environment)
+}

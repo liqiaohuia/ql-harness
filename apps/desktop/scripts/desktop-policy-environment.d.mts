@@ -13,3 +13,12 @@ export interface DesktopPolicyEnvironment {
  * @returns Policy metadata with deployment-selected origin and authentication.
  */
 export function resolveDesktopPolicyEnvironment(environment: NodeJS.ProcessEnv): DesktopPolicyEnvironment
+
+/**
+ * Resolve policy settings when the deployment-selected origin is set.
+ * @param environment File-owned release settings.
+ * @returns Policy metadata, or undefined when the selected origin is unset or blank.
+ */
+export function resolveOptionalDesktopPolicyEnvironment(
+  environment: NodeJS.ProcessEnv,
+): DesktopPolicyEnvironment | undefined
