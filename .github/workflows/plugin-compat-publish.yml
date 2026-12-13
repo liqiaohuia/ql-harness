@@ -10,8 +10,6 @@ on:
   workflow_run:
     workflows: [plugin-compat]
     types: [completed]
-  schedule:
-    - cron: '17 3 * * *'
 
 permissions: {}
 
