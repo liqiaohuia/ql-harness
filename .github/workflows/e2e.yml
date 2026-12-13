@@ -32,9 +32,6 @@ on:
   push:
     branches: [main, master]
   pull_request:
-  schedule:
-    # 00:17 UTC nightly = 08:17 Asia/Shanghai — off the top-of-hour cron stampede.
-    - cron: '17 0 * * *'
 
 # Only master pushes need a result for every run. Other events keep the latest per ref.
 concurrency:
