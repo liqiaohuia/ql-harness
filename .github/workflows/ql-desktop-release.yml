@@ -45,8 +45,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 120
     permissions:
-      contents: read
-      releases: write
+      contents: write
     defaults:
       run:
         shell: pwsh
