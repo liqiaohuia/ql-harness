@@ -44,6 +44,9 @@ jobs:
   package-and-upload:
     runs-on: windows-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      releases: write
     defaults:
       run:
         shell: pwsh
@@ -120,3 +123,27 @@ jobs:
             if ($status -ne '200') { throw "feed object not reachable: $url" }
           }
           Write-Host 'FEED_CHECK_DONE installer, blockmap and stable.yml are publicly reachable'
+
+      # 路标式 GitHub Release：不传二进制，notes 贴 OSS 直链（大陆网络秒级）。
+      # 按 tag 幂等：同版本重跑 PATCH 更新 body，不重复建 Release。
+      - name: Publish GitHub release signpost
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = 'application/vnd.github+json' }
+          $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
+          $tag = "ql-$env:QL_BUILD_VERSION"
+          $feedBase = "$env:DOWNLOAD_TEST_ORIGIN/dsh-desk/$env:DOWNLOAD_TEST_RELEASE_ID/feeds/win-x64"
+          $exeUrl = "$feedBase/ql-harness-$env:QL_BUILD_VERSION-win-x64.exe"
+          $body = "QL Harness desktop build (Windows x64, unsigned).`n`n**Download (OSS direct link, fast in mainland China):** [$exeUrl]($exeUrl)`n`n- Auto-update feed: $feedBase/stable.yml`n- Built from: ql-main @ $env:GITHUB_SHA (upstream baseline + QL Harness brand layer)`n`nUnsigned build: when SmartScreen warns, open More info then Run anyway."
+          $existing = $null
+          try { $existing = Invoke-RestMethod -Uri "$api/releases/tags/$tag" -Headers $headers }
+          catch { if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw } }
+          if ($existing) {
+            Invoke-RestMethod -Uri "$api/releases/$($existing.id)" -Method Patch -Headers $headers -Body (@{ body = $body } | ConvertTo-Json) -ContentType 'application/json; charset=utf-8' | Out-Null
+            Write-Host "RELEASE_UPDATED $tag"
+          } else {
+            $payload = @{ tag_name = $tag; name = "QL Harness $env:QL_BUILD_VERSION"; target_commitish = $env:GITHUB_SHA; prerelease = $true; draft = $false; body = $body } | ConvertTo-Json
+            Invoke-RestMethod -Uri "$api/releases" -Method Post -Headers $headers -Body $payload -ContentType 'application/json; charset=utf-8' | Out-Null
+            Write-Host "RELEASE_CREATED $tag"
+          }
