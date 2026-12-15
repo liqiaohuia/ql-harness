@@ -151,7 +151,8 @@ jobs:
           }
 
       # 双源第二步：把同一安装包挂到本 Release 的 assets（海外用户走 GitHub CDN）。
-      # 命名用 feed 规范名（无 -unsigned 后缀）；--clobber 使同版本重跑幂等。
+      # asset 名取自文件名（runner 上的 gh 无 --name flag）：先重命名为 feed 规范名
+      # （无 -unsigned 后缀），使两源下载同名文件；--clobber 使同版本重跑幂等。
       - name: Upload GitHub release asset (dual source)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -163,7 +164,8 @@ jobs:
           $exe = Get-ChildItem -Path $dir -Filter "ql-harness-$env:QL_BUILD_VERSION-win-x64*.exe" -File | Select-Object -First 1
           if (-not $exe) { throw "installer not found in $dir" }
           $assetName = "ql-harness-$env:QL_BUILD_VERSION-win-x64.exe"
-          Write-Host "ASSET_UPLOAD $($exe.Name) -> $assetName"
-          gh release upload "ql-$env:QL_BUILD_VERSION" "$($exe.FullName)" --name $assetName --clobber
+          if ($exe.Name -ne $assetName) { Rename-Item -Path $exe.FullName -NewName $assetName }
+          Write-Host "ASSET_UPLOAD $assetName"
+          gh release upload "ql-$env:QL_BUILD_VERSION" (Join-Path $dir $assetName) --clobber
           if ($LASTEXITCODE -ne 0) { throw 'gh release upload failed' }
           Write-Host 'ASSET_UPLOAD_DONE installer attached to the release as a GitHub asset'
