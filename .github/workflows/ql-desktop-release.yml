@@ -123,8 +123,10 @@ jobs:
           }
           Write-Host 'FEED_CHECK_DONE installer, blockmap and stable.yml are publicly reachable'
 
-      # 路标式 GitHub Release：不传二进制，notes 贴 OSS 直链（大陆网络秒级）。
-      # 按 tag 幂等：同版本重跑 PATCH 更新 body，不重复建 Release。
+      # 路标 + 双源 GitHub Release：notes 贴 OSS 直链（大陆网络秒级），
+      # 同一安装包同时挂为本 Release 的 asset（海外走 GitHub CDN）。
+      # 按 tag 幂等：同版本重跑 PATCH 更新 body、--clobber 覆盖 asset，不重复建 Release。
+      # 自动更新永远走 OSS（feed 源烙进客户端），GitHub 只作下载入口，不参与更新。
       - name: Publish GitHub release signpost
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -133,8 +135,9 @@ jobs:
           $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
           $tag = "ql-$env:QL_BUILD_VERSION"
           $feedBase = "$env:DOWNLOAD_TEST_ORIGIN/dsh-desk/$env:DOWNLOAD_TEST_RELEASE_ID/feeds/win-x64"
-          $exeUrl = "$feedBase/ql-harness-$env:QL_BUILD_VERSION-win-x64.exe"
-          $body = "QL Harness desktop build (Windows x64, unsigned).`n`n**Download (OSS direct link, fast in mainland China):** [$exeUrl]($exeUrl)`n`n- Auto-update feed: $feedBase/stable.yml`n- Built from: ql-main @ $env:GITHUB_SHA (upstream baseline + QL Harness brand layer)`n`nUnsigned build: when SmartScreen warns, open More info then Run anyway."
+          $exeName = "ql-harness-$env:QL_BUILD_VERSION-win-x64.exe"
+          $exeUrl = "$feedBase/$exeName"
+          $body = "QL Harness desktop build (Windows x64, unsigned).`n`n**Download (OSS direct link, fast in mainland China):** [$exeName]($exeUrl)`n`n- GitHub asset: the same installer is attached to this release (better for overseas networks)`n- Auto-update feed: [stable.yml]($feedBase/stable.yml)`n- Built from: ql-main @ $($env:GITHUB_SHA.Substring(0, 7)) (upstream baseline + QL Harness brand layer)`n`nUnsigned build: when SmartScreen warns, open More info then Run anyway."
           $existing = $null
           try { $existing = Invoke-RestMethod -Uri "$api/releases/tags/$tag" -Headers $headers }
           catch { if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw } }
@@ -146,3 +149,21 @@ jobs:
             Invoke-RestMethod -Uri "$api/releases" -Method Post -Headers $headers -Body $payload -ContentType 'application/json; charset=utf-8' | Out-Null
             Write-Host "RELEASE_CREATED $tag"
           }
+
+      # 双源第二步：把同一安装包挂到本 Release 的 assets（海外用户走 GitHub CDN）。
+      # 命名用 feed 规范名（无 -unsigned 后缀）；--clobber 使同版本重跑幂等。
+      - name: Upload GitHub release asset (dual source)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts'
+          # The OSS step may have renamed the file to its canonical feed name, so
+          # match both the -unsigned and the canonical name.
+          $exe = Get-ChildItem -Path $dir -Filter "ql-harness-$env:QL_BUILD_VERSION-win-x64*.exe" -File | Select-Object -First 1
+          if (-not $exe) { throw "installer not found in $dir" }
+          $assetName = "ql-harness-$env:QL_BUILD_VERSION-win-x64.exe"
+          Write-Host "ASSET_UPLOAD $($exe.Name) -> $assetName"
+          gh release upload "ql-$env:QL_BUILD_VERSION" "$($exe.FullName)" --name $assetName --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'gh release upload failed' }
+          Write-Host 'ASSET_UPLOAD_DONE installer attached to the release as a GitHub asset'
