@@ -146,13 +146,16 @@
     - id: schedule
       name: '@deepseek-ai/dsh-schedule'
 
-    # Configuration-surface reads and writes over Typert Remote. Each method
-    # reports an actionable error when its settings-domain provider is absent.
-    - id: ui-account-notifications
-      name: '@deepseek-ai/dsh-client-ui-account-notifications'
+     # Configuration-surface reads and writes over Typert Remote. Each method
+     # reports an actionable error when its settings-domain provider is absent.
+     #
+     # ui-account-notifications is deliberately absent from this roster: its
+     # accountUi provider (ui-settings-account) ships in no production bundle,
+     # so the row left a client fiber waiting for activation and a permanent
+     # sync-failure banner on the Plugins page.
 
-    - id: settings-controller
-      name: '@deepseek-ai/dsh-api-settings-controller'
+     - id: settings-controller
+       name: '@deepseek-ai/dsh-api-settings-controller'
 
     # One shared MCP server fleet: Settings-configured servers plus servers
     # that installed plugins register, with status and recovery over Remote.
