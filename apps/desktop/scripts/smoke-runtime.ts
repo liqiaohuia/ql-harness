@@ -51,6 +51,7 @@ export async function smokeDesktopRuntime(
   const host = new DesktopHostProcess(node, root, profile, {
     environment: hostEnvironment, primaryRuntime: join(resourcesRuntime, 'primary-runtime'),
     packageManager: { pnpm: join(resourcesRuntime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'), nodeBin: join(resourcesRuntime, 'bin') },
+    hardTeardown: true,
   })
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
@@ -233,7 +234,7 @@ export function apply(ctx) {
   } finally {
     clearTimeout(timer)
     try { await host.stop() } finally {
-      await rm(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })
+      await rm(home, { recursive: true, force: true, maxRetries: 60, retryDelay: 500 })
     }
   }
 }

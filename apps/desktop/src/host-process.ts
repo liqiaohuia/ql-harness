@@ -147,17 +147,26 @@ function isDesktopHostEvent(message: unknown): message is DesktopHostEvent {
   }
 }
 
-async function exitsWithin(exit: Promise<void>, milliseconds: number): Promise<boolean> {
+async function exitsWithin(exit: Promise<void>, milliseconds: number, keepAlive = false): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<false>((resolve) => {
     timer = setTimeout(() => { resolve(false) }, milliseconds)
-    timer.unref()
+    if (!keepAlive) timer.unref()
   })
   try {
     return await Promise.race([exit.then(() => true), timeout])
   } finally {
     if (timer !== undefined) clearTimeout(timer)
   }
+}
+
+/** Terminate one Host during teardown escalation: on Windows reap the whole process tree, elsewhere signal the direct child. */
+function terminateHostTree(child: DesktopHostChild, signal: NodeJS.Signals): void {
+  if (process.platform !== 'win32' || child.pid === undefined) { child.kill(signal); return }
+  const killer = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe'),
+    ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
+  killer.once('error', () => { child.kill(signal) })
+  killer.unref()
 }
 
 /** Host readiness plus the parent-owned credential used only by the main process. */
@@ -213,6 +222,11 @@ export interface DesktopHostProcessOptions {
   readonly onPluginOperation?: (record: PluginOperationRecord) => void
   /** Feature exchanges attached before the spawned Host sends its first message. */
   readonly channels?: readonly DesktopHostChannel[]
+  /**
+   * Packaging contexts keep the parent event loop alive during teardown deadline waits (ref'd timers) so a stalled
+   * Host can never end the packaging process on an unsettled top-level await (Node exit 13).
+   */
+  readonly hardTeardown?: boolean | undefined
 }
 
 /** One Web backend running under the Electron executable in Node mode. */
@@ -426,16 +440,31 @@ export class DesktopHostProcess {
   async stop(requireGraceful = false): Promise<void> {
     const child = this.child
     if (child === undefined) return
+    const hard = this.options.hardTeardown === true
     this.stopping = true
     this.options.onPlatformSession?.(null)
     if (child.connected) child.send({ type: 'shutdown' }, (error) => { if (error !== null) this.fail(error) })
     const exited = this.exitPromise ?? Promise.resolve()
-    const graceful = await exitsWithin(exited, 10_000)
-    if (!graceful) child.kill('SIGTERM')
-    if (!await exitsWithin(exited, 5_000)) {
-      child.kill('SIGKILL')
-      if (!await exitsWithin(exited, 5_000)) {
-        throw new Error('dsh desktop host did not exit after SIGKILL')
+    const graceful = await exitsWithin(exited, 10_000, hard)
+    if (!graceful) {
+      if (hard) console.log('desktop host: graceful shutdown missed its deadline; terminating the process tree')
+      terminateHostTree(child, 'SIGTERM')
+    }
+    if (!await exitsWithin(exited, 5_000, hard)) {
+      if (hard) console.log('desktop host: termination missed its deadline; killing the process tree')
+      terminateHostTree(child, 'SIGKILL')
+      if (!await exitsWithin(exited, 5_000, true)) {
+        if (child.exitCode !== null || child.signalCode !== null) {
+          // The process is provably dead but its owned streams never closed; destroying them forces 'close'.
+          child.stdout?.destroy()
+          child.stderr?.destroy()
+          if (!await exitsWithin(exited, 5_000, true)) {
+            throw new Error('dsh desktop host did not close after owned streams were destroyed')
+          }
+        }
+        else {
+          throw new Error('dsh desktop host did not exit after forced termination')
+        }
       }
     }
     this.child = undefined
